@@ -1,0 +1,102 @@
+﻿@page "/sales"
+@using Syncfusion.Blazor.Charts
+@inject HttpClient Http
+
+<h3>Sales Dashboard</h3>
+
+<input @bind="newSale.ProductName" placeholder="Product" />
+<input @bind="newSale.Amount" placeholder="Amount" />
+
+<button @onclick="SaveSale">Save</button>
+
+<hr />
+
+@if (sales == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <ul>
+        @foreach (var sale in sales)
+        {
+            <li>
+                @sale.ProductName - ₹@sale.Amount
+
+                <button @onclick="() => EditSale(sale)">Edit</button>
+                <button @onclick="() => DeleteSale(sale.Id)">Delete</button>
+            </li>
+        }
+    </ul>
+}
+
+<hr />
+
+<SfChart Title="Sales Chart">
+    <ChartPrimaryXAxis ValueType="Syncfusion.Blazor.Charts.ValueType.Category" />
+
+    <ChartSeriesCollection>
+        <ChartSeries DataSource="@sales"
+                     XName="ProductName"
+                     YName="Amount"
+                     Type="ChartSeriesType.Column">
+        </ChartSeries>
+    </ChartSeriesCollection>
+</SfChart>
+
+@code {
+    List<Sale> sales = new();
+    Sale newSale = new();
+    bool isEdit = false;
+
+    public class Sale
+    {
+        public int Id { get; set; }
+        public string ProductName { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSales();
+    }
+
+    private async Task LoadSales()
+    {
+        sales = await Http.GetFromJsonAsync<List<Sale>>("api/sales");
+    }
+
+    private async Task SaveSale()
+    {
+        if (isEdit)
+        {
+            await Http.PutAsJsonAsync($"api/sales/{newSale.Id}", newSale);
+            isEdit = false;
+        }
+        else
+        {
+            await Http.PostAsJsonAsync("api/sales", newSale);
+        }
+
+        newSale = new Sale();
+        await LoadSales();
+    }
+
+    private void EditSale(Sale sale)
+    {
+        newSale = new Sale
+        {
+            Id = sale.Id,
+            ProductName = sale.ProductName,
+            Amount = sale.Amount
+        };
+
+        isEdit = true;
+    }
+
+    private async Task DeleteSale(int id)
+    {
+        await Http.DeleteAsync($"api/sales/{id}");
+        await LoadSales();
+    }
+}

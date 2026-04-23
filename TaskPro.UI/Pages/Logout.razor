@@ -1,0 +1,19 @@
+﻿@page "/logout"
+@using Microsoft.AspNetCore.Identity
+@using SmartTaskProject.Models
+@using TaskPro.UI.Data
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager NavigationManager
+
+<h3>Logging out...</h3>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await SignInManager.SignOutAsync();
+            NavigationManager.NavigateTo("/login", true); 
+        }
+    }
+}

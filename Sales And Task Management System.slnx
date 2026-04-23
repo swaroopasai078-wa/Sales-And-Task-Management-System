@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/Solution Items/" />
+  <Project Path="TaskAPI/SalesAndTasksManagement.API.csproj" Id="72896845-f5fe-419f-90af-beb2b8ddbe18" />
+  <Project Path="TaskPro.UI/TaskAndSalesManagement.UI.csproj" />
+</Solution>

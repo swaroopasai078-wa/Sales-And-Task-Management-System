@@ -1,0 +1,31 @@
+﻿@page "/sales-chart"
+
+@using Syncfusion.Blazor.Charts
+
+<SfChart Title="Sales Chart">
+    <Component />
+
+    <ChartSeriesCollection>
+        <ChartSeries DataSource="@SalesData"
+                     XName="ProductName"
+                     YName="Amount"
+                     Type="ChartSeriesType.Column">
+        </ChartSeries>
+    </ChartSeriesCollection>
+</SfChart>
+
+@code {
+    public class SalesDataModel
+    {
+        public string ProductName { get; set; }
+        public double Amount { get; set; }
+    }
+
+    private List<SalesDataModel> SalesData = new()
+    {
+        new SalesDataModel { ProductName = "Laptop", Amount = 1200 },
+        new SalesDataModel { ProductName = "Mobile", Amount = 800 },
+        new SalesDataModel { ProductName = "Tablet", Amount = 600 },
+        new SalesDataModel { ProductName = "Monitor", Amount = 300 }
+    };
+}

@@ -1,0 +1,41 @@
+﻿@page "/tasks"
+@inject HttpClient Http
+
+<!-- Week 9 Day 2 - Blazor Task UI -->
+
+<h3>Task Management</h3>
+
+<input @bind="newTask" placeholder="Enter task" />
+<button @onclick="AddTask">Add</button>
+
+<ul>
+    @foreach (var t in tasks)
+    {
+        <li>@t.Title</li>
+    }
+</ul>
+
+@code {
+    List<TaskItem> tasks = new();
+    string newTask;
+
+    protected override async Task OnInitializedAsync()
+    {
+        tasks = await Http.GetFromJsonAsync<List<TaskItem>>("https://localhost:5001/api/tasks");
+    }
+
+    async Task AddTask()
+    {
+        var task = new TaskItem { Title = newTask };
+
+        await Http.PostAsJsonAsync("https://localhost:5001/api/tasks", task);
+
+        tasks.Add(task);
+        newTask = "";
+    }
+
+    public class TaskItem
+    {
+        public string Title { get; set; }
+    }
+}

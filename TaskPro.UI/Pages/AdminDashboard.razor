@@ -1,0 +1,214 @@
+﻿@page "/admin-dashboard"
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+@using SmartTaskProject.Data
+@using SmartTaskProject.Models
+@using Syncfusion.Blazor.Grids
+@using Syncfusion.Blazor.Charts
+@using Syncfusion.Blazor.Schedule
+@inject IJSRuntime JS
+@inject ApplicationDbContext Db
+
+<h3>🔥 Admin Dashboard</h3>
+
+<!-- 🔥 CARDS -->
+<div class="row">
+    <div class="col-md-3 card p-3 m-2 bg-light">
+        <h5>Total Tasks</h5>
+        <h3>@totalTasks</h3>
+    </div>
+
+    <div class="col-md-3 card p-3 m-2 bg-light">
+        <h5>Total Sales</h5>
+        <h3>@totalSales</h3>
+    </div>
+
+    <div class="col-md-3 card p-3 m-2 bg-light">
+        <h5>Completed</h5>
+        <h3>@completedTasks</h3>
+    </div>
+
+    <div class="col-md-3 card p-3 m-2 bg-light">
+        <h5>Pending</h5>
+        <h3>@pendingTasks</h3>
+    </div>
+</div>
+
+<hr />
+
+<!-- 🔥 PIE CHART -->
+<SfAccumulationChart Title="Task Status">
+    <AccumulationSeriesCollection>
+        <AccumulationSeries DataSource="@taskChartData"
+                            XName="Status"
+                            YName="Count"
+                            Type="AccumulationType.Pie">
+        </AccumulationSeries>
+    </AccumulationSeriesCollection>
+</SfAccumulationChart>
+<h4>📊 Task Status</h4>
+<canvas id="taskPieChart" width="400" height="400"></canvas>
+
+<hr />
+
+<!-- 🔥 BAR CHART -->
+<SfChart Title="Sales by Product">
+    <ChartPrimaryXAxis ValueType="Syncfusion.Blazor.Charts.ValueType.Category" />
+    <ChartSeriesCollection>
+        <ChartSeries DataSource="@salesChartData"
+                     XName="Product"
+                     YName="Amount"
+                     Type="ChartSeriesType.Column">
+        </ChartSeries>
+    </ChartSeriesCollection>
+</SfChart>
+
+<hr />
+
+<!-- 🔥 LINE CHART -->
+<SfChart Title="Sales Trend">
+    <ChartPrimaryXAxis ValueType="Syncfusion.Blazor.Charts.ValueType.Category" />
+    <ChartSeriesCollection>
+        <ChartSeries DataSource="@salesTrend"
+                     XName="Date"
+                     YName="Amount"
+                     Type="ChartSeriesType.Line">
+        </ChartSeries>
+    </ChartSeriesCollection>
+</SfChart>
+
+<hr />
+
+<!-- 🔥 TASK GRID -->
+<h4>All Tasks</h4>
+<SfGrid DataSource="@tasks" AllowPaging="true">
+    <GridColumns>
+        <GridColumn Field="Id" HeaderText="ID" Width="80" />
+        <GridColumn Field="Title" HeaderText="Title" />
+        <GridColumn Field="Status" HeaderText="Status" />
+    </GridColumns>
+</SfGrid>
+
+<hr />
+
+<!-- 🔥 SALES GRID -->
+<h4>All Sales</h4>
+<SfGrid DataSource="@sales" AllowPaging="true">
+    <GridColumns>
+        <GridColumn Field="Id" HeaderText="ID" />
+        <GridColumn Field="ProductName" HeaderText="Product" />
+        <GridColumn Field="Quantity" HeaderText="Qty" />
+        <GridColumn Field="TotalAmount" HeaderText="Amount" />
+    </GridColumns>
+</SfGrid>
+
+<hr />
+
+<!-- 🔥 SCHEDULER -->
+<h4>Scheduler</h4>
+<SfSchedule TValue="ScheduleItem" Height="500px">
+    <ScheduleEventSettings DataSource="@schedules"></ScheduleEventSettings>
+</SfSchedule>
+
+@code {
+
+    List<TaskItem> tasks = new();
+    List<Sale> sales = new();
+    List<ScheduleItem> schedules = new();
+
+    int totalTasks;
+    int totalSales;
+    int completedTasks;
+    int pendingTasks;
+
+    List<ChartData> taskChartData = new();
+    List<SalesChart> salesChartData = new();
+    List<SalesTrend> salesTrend = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // ✅ DUMMY DATA
+        if (!Db.Tasks.Any())
+        {
+            Db.Tasks.AddRange(
+                new TaskItem { Title = "Task 1", Status = "Completed" },
+                new TaskItem { Title = "Task 2", Status = "Pending" },
+                new TaskItem { Title = "Task 3", Status = "In Progress" }
+            );
+        }
+
+        if (!Db.Sales.Any())
+        {
+            Db.Sales.AddRange(
+                new Sale { ProductName = "Laptop", Quantity = 2, Price = 50000, TotalAmount = 100000, CreatedDate = DateTime.Now.AddDays(-2) },
+                new Sale { ProductName = "Mobile", Quantity = 3, Price = 20000, TotalAmount = 60000, CreatedDate = DateTime.Now.AddDays(-1) },
+                new Sale { ProductName = "Tablet", Quantity = 1, Price = 30000, TotalAmount = 30000, CreatedDate = DateTime.Now }
+            );
+        }
+
+        await Db.SaveChangesAsync();
+
+        // ✅ LOAD DATA
+        tasks = await Db.Tasks.ToListAsync();
+        sales = await Db.Sales.ToListAsync();
+        schedules = await Db.ScheduleItems.ToListAsync();
+
+        // ✅ COUNTS
+        totalTasks = tasks.Count;
+        totalSales = sales.Count;
+        completedTasks = tasks.Count(t => t.Status == "Completed");
+        pendingTasks = tasks.Count(t => t.Status != "Completed");
+
+        // ✅ PIE CHART
+        // ✅ PIE CHART (ALWAYS SHOW ALL STATUS)
+        var allStatuses = new List<string> { "Completed", "Pending", "In Progress" };
+
+        taskChartData = allStatuses
+            .Select(status => new ChartData
+            {
+                Status = status,
+                Count = tasks.Count(t => t.Status == status)
+            })
+            .ToList();
+
+        // ✅ BAR CHART
+        salesChartData = sales
+            .GroupBy(s => s.ProductName)
+            .Select(g => new SalesChart
+            {
+                Product = g.Key,
+                Amount = g.Sum(x => x.TotalAmount)
+            }).ToList();
+
+        // ✅ LINE CHART
+        salesTrend = sales
+            .GroupBy(s => s.CreatedDate.Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new SalesTrend
+            {
+                Date = g.Key.ToString("dd-MM"),
+                Amount = g.Sum(x => x.TotalAmount)
+            }).ToList();
+    }
+
+    public class ChartData
+    {
+        public string Status { get; set; } = "";
+        public int Count { get; set; }
+    }
+
+    public class SalesChart
+    {
+        public string Product { get; set; } = "";
+        public double Amount { get; set; }
+    }
+
+    public class SalesTrend
+    {
+        public string Date { get; set; } = "";
+        public double Amount { get; set; }
+    }
+}

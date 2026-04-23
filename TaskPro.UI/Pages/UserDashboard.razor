@@ -1,0 +1,87 @@
+﻿@page "/user-dashboard"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using SmartTaskProject.Models
+@using SmartTaskProject.Data
+@using Syncfusion.Blazor.Grids
+@using Syncfusion.Blazor.Schedule
+@using TaskPro.UI.Data
+
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<h3>👤 User Dashboard</h3>
+
+<div class="row">
+    <div class="col-md-3 card p-3 m-2">
+        <h5>My Tasks</h5>
+        <h3>@tasks.Count</h3>
+    </div>
+
+    <div class="col-md-3 card p-3 m-2">
+        <h5>My Sales</h5>
+        <h3>@sales.Count</h3>
+    </div>
+</div>
+
+<hr />
+
+<h4>My Tasks</h4>
+
+<SfGrid DataSource="@tasks" AllowPaging="true">
+    <GridColumns>
+        <GridColumn Field="Title" HeaderText="Title"></GridColumn>
+        <GridColumn Field="Status" HeaderText="Status"></GridColumn>
+    </GridColumns>
+</SfGrid>
+
+<hr />
+
+<h4>My Sales</h4>
+
+<SfGrid DataSource="@sales" AllowPaging="true">
+    <GridColumns>
+        <GridColumn Field="ProductName" HeaderText="Product"></GridColumn>
+        <GridColumn Field="Quantity" HeaderText="Qty"></GridColumn>
+        <GridColumn Field="TotalAmount" HeaderText="Amount"></GridColumn>
+    </GridColumns>
+</SfGrid>
+
+<hr />
+
+<h4>My Schedule</h4>
+
+<SfSchedule TValue="ScheduleItem" Height="400px">
+    <ScheduleEventSettings DataSource="@schedules"></ScheduleEventSettings>
+</SfSchedule>
+
+@code {
+    List<TaskItem> tasks = new();
+    List<Sale> sales = new();
+    List<ScheduleItem> schedules = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user == null) return;
+
+        tasks = await Db.Tasks
+            .Where(t => t.UserId == user.Id)
+            .ToListAsync();
+
+        sales = await Db.Sales
+            .Where(s => s.UserId == user.Id)
+            .ToListAsync();
+
+        schedules = await Db.ScheduleItems
+            .Where(s => s.UserId == user.Id)
+            .ToListAsync();
+    }
+}

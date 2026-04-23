@@ -1,0 +1,55 @@
+﻿@page "/my-sales"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Authorization
+@using SmartTaskProject.Models
+@using SmartTaskProject.Data
+@using TaskPro.UI.Data
+
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<h3>💰 My Sales</h3>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Amount</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var sale in sales)
+        {
+            <tr>
+                <td>@sale.ProductName</td>
+                <td>@sale.Quantity</td>
+                <td>@sale.TotalAmount</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+
+    List<Sale> sales = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await UserManager.GetUserAsync(
+            (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User
+        );
+
+        sales = await Db.Sales
+            .Where(s => s.UserId == user.Id)
+            .ToListAsync();
+    }
+}

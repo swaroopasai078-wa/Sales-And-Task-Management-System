@@ -1,0 +1,107 @@
+﻿@page "/sales"
+@using Microsoft.EntityFrameworkCore
+@using SmartTaskProject.Data
+@using SmartTaskProject.Models
+@inject HttpClient Http
+@inject ApplicationDbContext Db
+@using TaskPro.UI.Shared
+<h3>My Sales</h3>
+
+<input @bind="newSale.ProductName" placeholder="Product" />
+<input @bind="newSale.Amount" placeholder="Amount" />
+
+<button @onclick="AddSale">Add Sale</button>
+
+<hr />
+
+@if (sales == null || sales.Count == 0)
+{
+    <p>No sales yet...</p>
+}
+else
+{
+    <ul>
+        @foreach (var sale in sales)
+        {
+            <li>@sale. - ₹@sale.TotalAmount</li>
+        }
+    </ul>
+}
+
+
+    @code {
+
+        List<TaskItem> tasks = new();
+        List<Sale> sales = new();
+        List<ScheduleItem> schedules = new();
+
+        int totalTasks;
+        int totalSales;
+        int completedTasks;
+        int pendingTasks;
+
+        List<ChartData> taskChartData = new();
+        List<SalesChart> salesChartData = new();
+        List<SalesTrend> salesTrend = new();
+
+        protected override async Task OnInitializedAsync()
+        {
+            tasks = await Db.Tasks.AsNoTracking().ToListAsync();
+            // sales = await Db.Sales.AsNoTracking().ToListAsync();
+        schedules = await Db.ScheduleItems.AsNoTracking().ToListAsync();
+
+            totalTasks = tasks.Count;
+            totalSales = sales.Count;
+
+            completedTasks = tasks.Count(t => t.Status == "Completed");
+            pendingTasks = tasks.Count(t => t.Status != "Completed");
+
+            // PIE
+            taskChartData = tasks
+                .GroupBy(t => t.Status ?? "Unknown")
+                .Select(g => new ChartData
+                {
+                    Status = g.Key,
+                    Count = g.Count()
+                }).ToList();
+
+            // BAR
+            salesChartData = sales
+                .GroupBy(s => s.ProductName ?? "Unknown")
+                .Select(g => new SalesChart
+                {
+                    Product = g.Key,
+                    Amount = g.Sum(x => x.TotalAmount)
+                }).ToList();
+
+            // LINE
+            salesTrend = sales
+                .Where(s => s.CreatedDate != default)
+                .GroupBy(s => s.CreatedDate.Date)
+                .OrderBy(g => g.Key)
+                .Select(g => new SalesTrend
+                {
+                    Date = g.Key.ToString("dd-MM-yyyy"),
+                    Amount = g.Sum(x => x.TotalAmount)
+                }).ToList();
+        }
+
+        public class ChartData
+        {
+            public string Status { get; set; }
+            public int Count { get; set; }
+        }
+
+        public class SalesChart
+        {
+            public string Product { get; set; }
+            public double Amount { get; set; }
+        }
+
+        public class SalesTrend
+        {
+            public string Date { get; set; }
+            public double Amount { get; set; }
+        }
+    }
+}

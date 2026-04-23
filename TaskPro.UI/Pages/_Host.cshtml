@@ -1,0 +1,33 @@
+﻿<link href="css/app.css" rel="stylesheet" />
+<link href="https://cdn.syncfusion.com/blazor/24.1.41/styles/bootstrap5.css" rel="stylesheet" />
+<link href="_content/Syncfusion.Blazor/styles/bootstrap5.css" rel="stylesheet" />
+<script src="_content/Syncfusion.Blazor/scripts/sf-blazor.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="js/chartInterop.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    window.renderPieChart = (id, labels, values) => {
+    const ctx = document.getElementById(id);
+
+    if (!ctx) return;
+
+    // destroy old chart if exists
+    if (window.myPieChart) {
+    window.myPieChart.destroy();
+    }
+
+    window.myPieChart = new Chart(ctx, {
+    type: 'pie',
+    data: {
+    labels: labels,
+    datasets: [{
+    data: values
+    }]
+    },
+    options: {
+    responsive: true
+    }
+    });
+    };
+</script>
